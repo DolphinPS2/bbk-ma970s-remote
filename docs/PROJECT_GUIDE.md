@@ -45,3 +45,7 @@
               * Описание и дисклеймер в docs/STORE_LISTING.md
               * Релизный APK: releases/remote-for-bbk-ma970s-v2.2-release.apk
 ====================================================================
+- 2026-12-08: Витрина GitHub полностью оформлена (живой скриншот, MIT LICENSE, Topics, Privacy Policy):
+              https://github.com/DolphinPS2/bbk-ma970s-remote
+- 2026-12-08: Подготовлен готовый пост с разметкой для 4PDA в docs/4PDA_POST.txt
+====================================================================
