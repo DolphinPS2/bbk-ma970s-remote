@@ -1,0 +1,9 @@
+# Ключи подписи (СТРОГО НЕ ПУБЛИКОВАТЬ!)
+release_keystore/
+*.jks
+*.keystore
+
+# Временные файлы сборки и архивы
+build/
+archive/
+*.idsig
