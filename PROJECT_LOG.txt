@@ -33,3 +33,15 @@
     ├── ShakeDetector.java                   -> [Модуль 9] Смена скинов встряхиванием
     └── MainActivity.java                    -> [Модуль 10] Связующий каркас, WakeLock и ИК-передатчик
 ====================================================================
+
+[ЖУРНАЛ ПУБЛИКАЦИИ И ДИСТРИБУЦИИ]
+- 2026-12-08: Релиз v2.2 опубликован на GitHub: https://github.com
+- 2026-12-08: Полные бэкапы (с release_keystore/) сохранены в:
+              1) /run/media/dolphin/SeaGate/bbk-rc58-FULL-BACKUP
+              2) ~/bbk-rc58-FULL-BACKUP
+- 2026-12-08: Подготовлен пакет для RuStore в папке store_assets/rustore/:
+              * icon_512x512.png (иконка магазина 512x512)
+              * PRIVACY_POLICY.md (опубликована в репозитории GitHub)
+              * Описание и дисклеймер в docs/STORE_LISTING.md
+              * Релизный APK: releases/remote-for-bbk-ma970s-v2.2-release.apk
+====================================================================
