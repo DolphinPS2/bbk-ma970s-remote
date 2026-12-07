@@ -6,6 +6,11 @@
 ![Protocol](https://shields.io)
 ![License](https://shields.io)
 
+
+<p align="center">
+  <img src="docs/screenshots/screen_main.png" width="320" alt="Пульт для BBK MA-970S 3D UI">
+</p>
+
 ## Основные возможности
 
 - **Все 17 из 17 оригинальных ИК-команд:** Питание (Standby), Вход (Input), Режим (5.1 / 2.1), Без звука (Mute), Сброс (Default), Громкость (±), Бас (±5), Высокие частоты (±5), Тыловые каналы (Surround), Центральный канал (Center) и Сабвуфер (Subwoofer).
