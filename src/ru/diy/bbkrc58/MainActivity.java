@@ -1,7 +1,8 @@
 package ru.diy.bbkrc58;
 
 import android.app.Activity;
-import android.content.Context;
+import android.content.*;
+import android.content.pm.PackageManager;
 import android.graphics.drawable.GradientDrawable;
 import android.hardware.ConsumerIrManager;
 import android.os.*;
@@ -16,7 +17,6 @@ public class MainActivity extends Activity {
     private FrameLayout frameRoot;
     private LinearLayout mainUi;
     private SleepModalView modal;
-    private final Handler h = new Handler(Looper.getMainLooper());
     private final SoundMacroEngine macro = new SoundMacroEngine();
 
     private int themeIdx = 0;
@@ -24,26 +24,21 @@ public class MainActivity extends Activity {
     private boolean nightDim = false;
     private boolean curfewEnabled = true;
     private int remSec = 0;
-    private PowerManager.WakeLock wakeLock;
     private boolean softFade = true;
     private boolean wakeMode = false;
 
-    private final Runnable secondTick = new Runnable() {
-        @Override public void run() {
-            if (remSec <= 0) return;
-            remSec--;
+    private final BroadcastReceiver tickRx = new BroadcastReceiver() {
+        @Override public void onReceive(Context c, Intent i) {
+            remSec = i.getIntExtra("rem", 0);
+            wakeMode = i.getBooleanExtra("wake", false);
             if (modal != null) modal.updateClock(remSec, wakeMode);
             if (remSec > 0) {
-                if (!wakeMode && softFade && remSec <= 180 && remSec % 20 == 0) tx("ЗАТУХАНИЕ VOL-", Rc58Codes.VOL_DN);
                 if (remSec % 5 == 0 || remSec <= 10) {
                     header.setCustomStatus((wakeMode ? "БУДИЛЬНИК: " : "СОН: ") + SleepModalView.formatTime(remSec));
                 }
-                h.postDelayed(this, 1000);
-            } else {
-                vibe(80);
-                tx(wakeMode ? "БУДИЛЬНИК (ВКЛ)" : "АВТО-ВЫКЛ (СОН)", Rc58Codes.STANDBY);
-                if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
-                if (modal != null) modal.updateClock(0, false);
+            } else if (i.getBooleanExtra("done", false)) {
+                boolean wasWake = i.getBooleanExtra("wasWake", false);
+                header.showTx(wasWake ? "БУДИЛЬНИК (ВКЛ)" : "АВТО-ВЫКЛ (СОН)", Rc58Codes.STANDBY);
             }
         }
     };
@@ -57,11 +52,41 @@ public class MainActivity extends Activity {
         themeIdx = ThemeManager.getIdx(this);
         curfewEnabled = getSharedPreferences("bbk_rc58_prefs", MODE_PRIVATE).getBoolean("curfew_on", true);
         shaker = new ShakeDetector(this, () -> { if (modal == null) switchThemeSmooth((themeIdx + 1) % ThemeManager.SKINS.length); });
+        syncFromService();
         render(false);
     }
 
-    @Override protected void onResume() { super.onResume(); shaker.start(); }
-    @Override protected void onPause()  { shaker.stop(); super.onPause(); }
+    private void syncFromService() {
+        if (TimerService.endElapsedMs > 0) {
+            long remMs = TimerService.endElapsedMs - SystemClock.elapsedRealtime();
+            remSec = (int) Math.max(0, (remMs + 500L) / 1000L);
+            wakeMode = TimerService.isWakeMode;
+            softFade = TimerService.isSoftFade;
+        } else {
+            remSec = 0;
+            wakeMode = false;
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        shaker.start();
+        syncFromService();
+        if (modal != null) modal.updateClock(remSec, wakeMode);
+        if (header != null) {
+            if (remSec > 0) header.setCustomStatus((wakeMode ? "БУДИЛЬНИК: " : "СОН: ") + SleepModalView.formatTime(remSec));
+            else header.setCustomStatus("ТАЙМЕР ЗАВЕРШЁН (00:00:00)");
+        }
+        IntentFilter f = new IntentFilter(TimerService.ACT_TICK);
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(tickRx, f, Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(tickRx, f);
+    }
+
+    @Override protected void onPause() {
+        try { unregisterReceiver(tickRx); } catch (Exception ignored) {}
+        shaker.stop();
+        super.onPause();
+    }
 
     private void switchThemeSmooth(int idx) {
         if (themeIdx == idx) return;
@@ -73,26 +98,28 @@ public class MainActivity extends Activity {
     private void openModal(boolean alarmTab) {
         if (modal != null) return;
         vibe(35);
+        syncFromService();
         float d = getResources().getDisplayMetrics().density;
         ThemeManager.Skin s = ThemeManager.SKINS[themeIdx];
         modal = new SleepModalView(this, s, d, remSec, wakeMode, softFade, alarmTab, new SleepModalView.Listener() {
             @Override public void onStartCountdown(int seconds, boolean fade, boolean isAlarm) {
-                vibe(45); h.removeCallbacks(secondTick);
-                remSec = seconds; wakeMode = isAlarm;
-                if (wakeLock == null) {
-                    PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
-                    if (pm != null) wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "bbk:timer");
+                vibe(45);
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+                    requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 10);
                 }
-                if (wakeLock != null && !wakeLock.isHeld()) wakeLock.acquire((seconds + 15) * 1000L);
+                remSec = seconds; wakeMode = isAlarm;
                 if (!isAlarm) softFade = fade;
+                Intent svc = new Intent(MainActivity.this, TimerService.class).setAction(TimerService.ACT_START)
+                    .putExtra("sec", seconds).putExtra("fade", fade).putExtra("wake", isAlarm);
+                if (Build.VERSION.SDK_INT >= 26) startForegroundService(svc);
+                else startService(svc);
                 modal.updateClock(remSec, wakeMode);
                 header.setCustomStatus((isAlarm ? "БУДИЛЬНИК: " : "СОН: ") + SleepModalView.formatTime(remSec));
-                h.postDelayed(secondTick, 1000);
             }
             @Override public void onCancel() {
-                vibe(30); h.removeCallbacks(secondTick);
+                vibe(30);
+                startService(new Intent(MainActivity.this, TimerService.class).setAction(TimerService.ACT_STOP));
                 remSec = 0; wakeMode = false;
-                if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
                 modal.updateClock(0, false);
                 header.setCustomStatus("ТАЙМЕР ОТМЕНЁН");
             }

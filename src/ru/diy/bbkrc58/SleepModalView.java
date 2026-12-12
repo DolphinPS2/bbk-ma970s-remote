@@ -20,12 +20,17 @@ public final class SleepModalView extends LinearLayout {
     private final Listener cb;
     private boolean isAlarmTab, softFadeOpt;
     private int alarmHour = 8, alarmMin = 0;
+    private int sleepMins = 30;
+    private int curRemSec = 0;
+    private boolean curActiveAlarm = false;
 
     public SleepModalView(Context ctx, ThemeManager.Skin s, float d, int remSec, boolean activeAlarm, boolean curFade, boolean openAlarm, Listener cb) {
         super(ctx);
         this.s = s; this.d = d; this.cb = cb;
         this.isAlarmTab = openAlarm;
         this.softFadeOpt = curFade;
+        this.curRemSec = remSec;
+        this.curActiveAlarm = activeAlarm;
 
         Calendar cal = Calendar.getInstance();
         cal.add(Calendar.HOUR_OF_DAY, 1);
@@ -43,9 +48,8 @@ public final class SleepModalView extends LinearLayout {
         card.setPadding(pad, pad, pad, pad);
         card.setLayoutParams(new LayoutParams(-1, -1));
 
-        // Переключатель вкладок с чётким 3D-выделением активной кнопки
         LinearLayout tabs = new LinearLayout(ctx);
-        tabs.setLayoutParams(new LayoutParams(-1, dp(54)));
+        tabs.setLayoutParams(new LayoutParams(-1, dp(50)));
 
         tabAlarm = UiFactory.label(ctx, "БУДИЛЬНИК", 0xFFFFFFFF, 14f, true);
         LayoutParams tlp1 = new LayoutParams(0, -1, 1f);
@@ -62,17 +66,17 @@ public final class SleepModalView extends LinearLayout {
 
         LinearLayout disp = new LinearLayout(ctx);
         disp.setOrientation(VERTICAL); disp.setGravity(Gravity.CENTER);
-        disp.setPadding(pad, dp(10), pad, dp(10));
+        disp.setPadding(pad, dp(8), pad, dp(8));
         disp.setBackground(UiFactory.recess3D(s.vfdBot, 0xFF546E7A, dp(18), d));
         LayoutParams dlp = new LayoutParams(-1, -2);
-        dlp.setMargins(0, dp(10), 0, dp(10));
+        dlp.setMargins(0, dp(8), 0, dp(8));
         disp.setLayoutParams(dlp);
 
-        clockTxt = UiFactory.label(ctx, formatTime(remSec), remSec > 0 ? (activeAlarm ? 0xFFFFD54F : 0xFFFF5252) : s.vfdTitle, 40f, true);
+        clockTxt = UiFactory.label(ctx, formatTime(remSec), remSec > 0 ? (activeAlarm ? 0xFFFFD54F : 0xFFFF5252) : s.vfdTitle, 38f, true);
         clockTxt.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
         disp.addView(clockTxt);
 
-        statusSub = UiFactory.label(ctx, remSec > 0 ? (activeAlarm ? "БУДИЛЬНИК АКТИВЕН (ВКЛ 0x50)" : "ТАЙМЕР СНА АКТИВЕН (ВЫКЛ 0x50)") : "ВЫБЕРИТЕ ВРЕМЯ", s.vfdSub, 11.5f, true);
+        statusSub = UiFactory.label(ctx, remSec > 0 ? (activeAlarm ? "БУДИЛЬНИК АКТИВЕН (ВКЛ 0x50)" : "ТАЙМЕР СНА АКТИВЕН (ВЫКЛ 0x50)") : "ВЫБЕРИТЕ ВРЕМЯ", s.vfdSub, 11f, true);
         disp.addView(statusSub);
         card.addView(disp);
 
@@ -82,8 +86,8 @@ public final class SleepModalView extends LinearLayout {
         card.addView(contentBox);
 
         LinearLayout botRow = new LinearLayout(ctx);
-        LayoutParams blp = new LayoutParams(-1, dp(54));
-        blp.setMargins(0, dp(8), 0, 0);
+        LayoutParams blp = new LayoutParams(-1, dp(50));
+        blp.setMargins(0, dp(6), 0, 0);
         botRow.setLayoutParams(blp);
         TextView btnStop = UiFactory.label(ctx, "ОТМЕНИТЬ", 0xFFFFFFFF, 14f, true);
         btnStop.setBackground(UiFactory.bevel3D(0xFFC62828, 0xFF7F0000, 0xFFFF8A80, dp(15), d));
@@ -97,32 +101,29 @@ public final class SleepModalView extends LinearLayout {
         addView(card);
         rebuildBody(ctx);
     }
+
     private void updateTabsStyle() {
         card.setBackground(UiFactory.bevel3D(s.panTop, s.panBot, isAlarmTab ? 0xFFFFCA28 : 0xFFFF5252, dp(22), d));
         if (isAlarmTab) {
             tabAlarm.setText("● БУДИЛЬНИК (ВКЛ)");
             tabAlarm.setTextColor(0xFF121016);
             tabAlarm.setBackground(UiFactory.bevel3D(0xFFFFD54F, 0xFFFF8F00, 0xFFFFFFFF, dp(14), d));
-            tabAlarm.setAlpha(1.0f);
-            tabAlarm.setElevation(10 * d);
+            tabAlarm.setAlpha(1.0f); tabAlarm.setElevation(10 * d);
 
             tabSleep.setText("ТАЙМЕР СНА");
             tabSleep.setTextColor(0xFFB0BEC5);
             tabSleep.setBackground(UiFactory.recess3D(s.vfdBot, 0xFF455A64, dp(14), d));
-            tabSleep.setAlpha(0.55f);
-            tabSleep.setElevation(0f);
+            tabSleep.setAlpha(0.55f); tabSleep.setElevation(0f);
         } else {
             tabSleep.setText("● ТАЙМЕР СНА (ВЫКЛ)");
             tabSleep.setTextColor(0xFFFFFFFF);
             tabSleep.setBackground(UiFactory.bevel3D(0xFFE53935, 0xFF9A0007, 0xFFFFFFFF, dp(14), d));
-            tabSleep.setAlpha(1.0f);
-            tabSleep.setElevation(10 * d);
+            tabSleep.setAlpha(1.0f); tabSleep.setElevation(10 * d);
 
             tabAlarm.setText("БУДИЛЬНИК");
             tabAlarm.setTextColor(0xFFB0BEC5);
             tabAlarm.setBackground(UiFactory.recess3D(s.vfdBot, 0xFF455A64, dp(14), d));
-            tabAlarm.setAlpha(0.55f);
-            tabAlarm.setElevation(0f);
+            tabAlarm.setAlpha(0.55f); tabAlarm.setElevation(0f);
         }
     }
 
@@ -130,27 +131,75 @@ public final class SleepModalView extends LinearLayout {
         updateTabsStyle();
         contentBox.removeAllViews();
         if (!isAlarmTab) {
-            contentBox.addView(gridRow(ctx, new String[]{"30 МИН", "60 МИН", "90 МИН"}, new int[]{30, 60, 90}, false));
-            contentBox.addView(gridRow(ctx, new String[]{"2 ЧАСА", "2.5 ЧАСА", "3 ЧАСА"}, new int[]{120, 150, 180}, false));
+            contentBox.addView(gridRow(ctx, new String[]{"10 МИН", "15 МИН", "20 МИН"}, new int[]{10, 15, 20}, false));
+            contentBox.addView(gridRow(ctx, new String[]{"30 МИН", "45 МИН", "60 МИН"}, new int[]{30, 45, 60}, false));
+            contentBox.addView(gridRow(ctx, new String[]{"90 МИН", "2 ЧАСА", "3 ЧАСА"}, new int[]{90, 120, 180}, false));
+
+            LinearLayout adj = new LinearLayout(ctx);
+            LayoutParams alp = new LayoutParams(-1, dp(48));
+            alp.setMargins(0, dp(2), 0, dp(4));
+            adj.setLayoutParams(alp);
+
+            TextView m1 = UiFactory.label(ctx, "−1М", s.btnTxt, 13.5f, true);
+            m1.setBackground(UiFactory.bevel3D(s.btnTop, s.btnBot, s.btnBrd, dp(13), d));
+            m1.setLayoutParams(new LayoutParams(0, -1, 0.85f));
+
+            TextView tvMin = UiFactory.label(ctx, sleepMins + " МИН", 0xFFFF8A80, 18f, true);
+            tvMin.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+            tvMin.setLayoutParams(new LayoutParams(0, -1, 1.15f));
+
+            TextView p1 = UiFactory.label(ctx, "+1М", s.btnTxt, 13.5f, true);
+            p1.setBackground(UiFactory.bevel3D(s.btnTop, s.btnBot, s.btnBrd, dp(13), d));
+            p1.setLayoutParams(new LayoutParams(0, -1, 0.85f));
+
+            TextView btnGo = UiFactory.label(ctx, "СТАРТ", 0xFFFFFFFF, 13.5f, true);
+            btnGo.setBackground(UiFactory.bevel3D(0xFFE53935, 0xFF9A0007, 0xFFFF8A80, dp(13), d));
+            LayoutParams glp = new LayoutParams(0, -1, 1.05f); glp.setMargins(dp(6), 0, 0, 0);
+            btnGo.setLayoutParams(glp);
+
+            m1.setOnClickListener(v -> {
+                if (curRemSec > 0 && !curActiveAlarm) {
+                    int next = Math.max(60, curRemSec - 60);
+                    sleepMins = Math.max(1, next / 60);
+                    tvMin.setText(sleepMins + " МИН");
+                    cb.onStartCountdown(next, softFadeOpt, false);
+                } else {
+                    sleepMins = Math.max(1, sleepMins - 1);
+                    tvMin.setText(sleepMins + " МИН");
+                }
+            });
+            p1.setOnClickListener(v -> {
+                if (curRemSec > 0 && !curActiveAlarm) {
+                    int next = Math.min(180 * 60, curRemSec + 60);
+                    sleepMins = Math.max(1, next / 60);
+                    tvMin.setText(sleepMins + " МИН");
+                    cb.onStartCountdown(next, softFadeOpt, false);
+                } else {
+                    sleepMins = Math.min(180, sleepMins + 1);
+                    tvMin.setText(sleepMins + " МИН");
+                }
+            });
+            btnGo.setOnClickListener(v -> cb.onStartCountdown(sleepMins * 60, softFadeOpt, false));
+
+            adj.addView(m1); adj.addView(tvMin); adj.addView(p1); adj.addView(btnGo);
+            contentBox.addView(adj);
 
             TextView optFade = UiFactory.label(ctx,
                 (softFadeOpt ? "☑ " : "☐ ") + "ЗАТУХАНИЕ ЗВУКА ВНИЗ ЗА 3 МИН ДО ВЫКЛ",
-                softFadeOpt ? 0xFFFFD54F : s.btnTxt, 12.5f, true);
-            optFade.setBackground(UiFactory.bevel3D(softFadeOpt ? 0xFF3A2E18 : s.btnTop, softFadeOpt ? 0xFF241C0E : s.btnBot, softFadeOpt ? 0xFFFFD54F : s.btnBrd, dp(15), d));
-            LayoutParams olp = new LayoutParams(-1, dp(56));
-            olp.setMargins(0, dp(4), 0, 0);
+                softFadeOpt ? 0xFFFFD54F : s.btnTxt, 12f, true);
+            optFade.setBackground(UiFactory.bevel3D(softFadeOpt ? 0xFF3A2E18 : s.btnTop, softFadeOpt ? 0xFF241C0E : s.btnBot, softFadeOpt ? 0xFFFFD54F : s.btnBrd, dp(14), d));
+            LayoutParams olp = new LayoutParams(-1, dp(48));
+            olp.setMargins(0, dp(2), 0, 0);
             optFade.setLayoutParams(olp);
             optFade.setOnClickListener(v -> { softFadeOpt = !softFadeOpt; rebuildBody(ctx); });
             contentBox.addView(optFade);
         } else {
-            // 9 крупных удобных кнопок будильника (3 ряда по 3 кнопки)
             contentBox.addView(gridRow(ctx, new String[]{"10 МИН", "15 МИН", "20 МИН"}, new int[]{10, 15, 20}, true));
             contentBox.addView(gridRow(ctx, new String[]{"30 МИН", "40 МИН", "45 МИН"}, new int[]{30, 40, 45}, true));
             contentBox.addView(gridRow(ctx, new String[]{"60 МИН", "90 МИН", "120 МИН"}, new int[]{60, 90, 120}, true));
 
-            // Компактный блок точного времени подъёма внизу
             LinearLayout tp = new LinearLayout(ctx);
-            LayoutParams tplp = new LayoutParams(-1, dp(52));
+            LayoutParams tplp = new LayoutParams(-1, dp(50));
             tplp.setMargins(0, dp(2), 0, 0);
             tp.setLayoutParams(tplp);
 
@@ -182,7 +231,7 @@ public final class SleepModalView extends LinearLayout {
 
     private LinearLayout gridRow(Context ctx, String[] labels, int[] mins, boolean isAlarm) {
         LinearLayout r = new LinearLayout(ctx);
-        LayoutParams rlp = new LayoutParams(-1, 0, 1f); rlp.setMargins(0, 0, 0, dp(7));
+        LayoutParams rlp = new LayoutParams(-1, 0, 1f); rlp.setMargins(0, 0, 0, dp(6));
         r.setLayoutParams(rlp);
         for (int i = 0; i < mins.length; i++) {
             final int m = mins[i];
@@ -190,7 +239,10 @@ public final class SleepModalView extends LinearLayout {
             b.setBackground(UiFactory.bevel3D(s.btnTop, s.btnBot, s.btnBrd, dp(14), d));
             LayoutParams lp = new LayoutParams(0, -1, 1f); if (i > 0) lp.setMargins(dp(7), 0, 0, 0);
             b.setLayoutParams(lp);
-            b.setOnClickListener(v -> cb.onStartCountdown(m * 60, !isAlarm && softFadeOpt, isAlarm));
+            b.setOnClickListener(v -> {
+                if (!isAlarm) { sleepMins = m; rebuildBody(ctx); }
+                cb.onStartCountdown(m * 60, !isAlarm && softFadeOpt, isAlarm);
+            });
             r.addView(b);
         }
         return r;
@@ -209,6 +261,8 @@ public final class SleepModalView extends LinearLayout {
     }
 
     public void updateClock(int remSec, boolean activeAlarm) {
+        this.curRemSec = remSec;
+        this.curActiveAlarm = activeAlarm;
         clockTxt.setText(formatTime(remSec));
         clockTxt.setTextColor(remSec > 0 ? (activeAlarm ? 0xFFFFD54F : 0xFFFF5252) : s.vfdTitle);
         statusSub.setText(remSec > 0 ? (activeAlarm ? "БУДИЛЬНИК АКТИВЕН (ТОЛЬКО ВКЛ 0x50)" : "ТАЙМЕР СНА АКТИВЕН (ВЫКЛ 0x50)") : "ТАЙМЕР ОТКЛЮЧЕН");

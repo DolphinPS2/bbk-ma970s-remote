@@ -42,7 +42,7 @@
 ./build.sh
 ```
 
-Готовый подписанный APK находится в разделе [Releases](../../releases) (`releases/remote-for-bbk-ma970s-v2.2-release.apk`).
+Готовый подписанный APK находится в разделе [Releases](../../releases) (`releases/remote-for-bbk-ma970s-v2.3-release.apk`).
 
 ## Правовая информация
 

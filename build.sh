@@ -21,7 +21,7 @@ zip -j build/unsigned.apk build/apk/classes.dex > /dev/null
     --key-pass "pass:BBKRemote2026!" \
     --out bbk-rc58.apk build/aligned.apk
 
-cp -f bbk-rc58.apk releases/remote-for-bbk-ma970s-v2.2-release.apk
+cp -f bbk-rc58.apk releases/remote-for-bbk-ma970s-v2.3-release.apk
 
 DEVICE=$(adb devices | awk 'NR>1 && $2=="device" {print $1; exit}')
 if [ -n "$DEVICE" ]; then
@@ -30,5 +30,5 @@ if [ -n "$DEVICE" ]; then
     adb -s "$DEVICE" shell am start -n ru.diy.bbkrc58/.MainActivity
     echo "==> Релизный APK установлен и запущен на $DEVICE"
 else
-    echo "==> Релизный APK собран: releases/remote-for-bbk-ma970s-v2.2-release.apk"
+    echo "==> Релизный APK собран: releases/remote-for-bbk-ma970s-v2.3-release.apk"
 fi
