@@ -7,3 +7,7 @@ release_keystore/
 build/
 archive/
 *.idsig
+
+bbk-rc58.apk
+bbk-rc58.apk.idsig
+*.mp4
