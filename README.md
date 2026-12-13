@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="https://github.com/DolphinPS2/bbk-ma970s-remote/raw/main/releases/remote-for-bbk-ma970s-v2.3-release.apk"><img src="https://img.shields.io/badge/Download-Android_APK-3DDC84?style=for-the-badge&logo=android&logoColor=black" alt="Download Android APK"/></a>
-  <a href="#карта-ик-кодов-nec-38-кгц-адрес-0x42bd-msb-first"><img src="https://img.shields.io/badge/Protocol-NEC_38kHz-0078D6?style=for-the-badge" alt="Protocol NEC 38kHz"/></a>
+  <a href="#user-content-ir-codes"><img src="https://img.shields.io/badge/Protocol-NEC_38kHz-0078D6?style=for-the-badge" alt="Protocol NEC 38kHz"/></a>
   <a href="https://github.com/DolphinPS2/bbk-ma970s-remote/releases"><img src="https://img.shields.io/badge/All-Releases-2ea44f?style=for-the-badge&logo=github&logoColor=white" alt="All Releases"/></a>
 </p>
 
@@ -24,6 +24,8 @@
 - **Умные сценарии и «Комендантский час» (23:00 – 07:00):**
   - Кнопка **«СТАРТ +5/+5/+2»** автоматически выставляет любимый профиль тембра (`BASS +5`, `TREBLE +5`, `VOL +2`).
   - Ночной режим **«Комендантский час»** ограничивает громкость до уровня `1` в ночное время и блокирует случайное повышение звука.
+
+<a name="ir-codes"></a>
 
 ## Карта ИК-кодов (NEC, 38 кГц, адрес `0x42BD`, MSB first)
 
